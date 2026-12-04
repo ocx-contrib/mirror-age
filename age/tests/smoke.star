@@ -54,9 +54,11 @@ PUB_KEYS = [
 ]
 expect.eq(len(PUB_KEYS), 1)
 PUB = PUB_KEYS[0]
-# age public keys are bech32 over a fixed 32-byte payload: "age1" + 58 chars.
-expect.matches(PUB, r"^age1[0-9a-z]{58}$")
-expect.matches(KEY_TEXT, r"AGE-SECRET-KEY-1[0-9A-Z]{58}")
+# age public keys are bech32 over a fixed payload: X25519 is 32 bytes, "age1" +
+# 58 chars. From 1.4.0 age-keygen defaults to the hybrid ML-KEM-768 + X25519
+# key, a 1216-byte payload: "age1pq1" + 1952 chars.
+expect.matches(PUB, r"^age1([0-9a-z]{58}|pq1[0-9a-z]{1952})$")
+expect.matches(KEY_TEXT, r"AGE-SECRET-KEY-(PQ-)?1[0-9A-Z]{58}")
 
 # Tier 3b: the round trip. --armor keeps the ciphertext UTF-8 so it can be read
 # back and inspected; the payload length (30 bytes) is asserted through
@@ -101,7 +103,7 @@ expect.ne(r_junk_ins.exit_code, 0)
 r_ins = ocx.run(INSPECT, "--json", "msg.age")
 expect.ok(r_ins)
 expect.matches(r_ins.stdout, r'"version":\s*"age-encryption\.org/v1"')
-expect.matches(r_ins.stdout, r'"stanza_types":\s*\[\s*"X25519"\s*\]')
+expect.matches(r_ins.stdout, r'"stanza_types":\s*\[\s*"(X25519|mlkem768x25519)"\s*\]')
 expect.matches(r_ins.stdout, r'"armor":\s*true')
 expect.matches(r_ins.stdout, r'"max_payload":\s*30')
 
